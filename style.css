@@ -1,0 +1,182 @@
+:root {
+  --ink: #33406e;
+  --pink: #ff9fb4;
+  --sky-top: #ffd9e2;
+  --sky-bottom: #cfe6ff;
+  --card: rgba(255, 255, 255, 0.7);
+  --dial: min(78vw, 340px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+main { height: 100%; }
+
+.screen {
+  display: none;
+  height: 100%;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+.screen.active { display: flex; }
+
+h1, h2 { margin: 8px 0 0; font-size: 2rem; letter-spacing: .5px; }
+h2 { font-size: 1.5rem; }
+.sub { margin: 0; font-size: 1.1rem; opacity: .85; }
+.fine { font-size: .8rem; opacity: .6; max-width: 260px; }
+
+.hero-fuji { width: 180px; height: auto; }
+.bob { animation: bob 3s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+
+.big-btn {
+  margin-top: 18px;
+  padding: 16px 34px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fff;
+  background: #f07a96;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 6px 0 #c95974, 0 10px 20px rgba(201, 89, 116, .3);
+  cursor: pointer;
+}
+.big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c95974; }
+
+/* Faces: sleepy by default, happy when facing Fuji.
+   Custom properties inherit into the <use> copies; class selectors do not. */
+.face-happy { display: var(--face-happy, none); }
+.face-sleepy { display: var(--face-sleepy, inline); }
+.happy { --face-happy: inline; --face-sleepy: none; }
+.happy .forward-tick { opacity: 0; }
+
+/* Dial */
+.dial-wrap {
+  position: relative;
+  width: var(--dial);
+  height: var(--dial);
+  margin-bottom: 18px;
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #fff 0 84%, transparent 84.5%),
+    repeating-conic-gradient(from -1deg, rgba(51,64,110,.3) 0 2deg, transparent 2deg 30deg),
+    #f6f1fb;
+  border: 6px solid #fff;
+  box-shadow: 0 10px 30px rgba(108, 132, 212, .25), inset 0 0 0 2px rgba(51,64,110,.12);
+}
+.dir {
+  position: absolute;
+  font-weight: 800;
+  font-size: 1rem;
+  opacity: .55;
+  transform: translate(-50%, -50%);
+}
+.dir.n { left: 50%; top: 9%; color: #e0506f; opacity: .9; }
+.dir.e { left: 91%; top: 50%; }
+.dir.s { left: 50%; top: 91%; }
+.dir.w { left: 9%;  top: 50%; }
+
+/* Small notch at the top: the direction your phone points */
+.forward-tick {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-top: 12px solid var(--ink);
+  z-index: 3;
+}
+
+.pointer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.arrow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 34%;
+  transform: translate(-50%, -100%);
+  border-radius: 8px;
+  background: linear-gradient(0deg, rgba(240,122,150,.2), #f07a96);
+}
+.marker-fuji {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 30%;
+  height: auto;
+  /* JS counter-rotates this so Fuji stays upright */
+  transform: translate(-50%, -38%) rotate(var(--upright, 0deg));
+  filter: drop-shadow(0 4px 4px rgba(51,64,110,.25));
+}
+.happy .marker-fuji { animation: wiggle .6s ease-in-out infinite; }
+@keyframes wiggle {
+  0%, 100% { transform: translate(-50%, -38%) rotate(var(--upright, 0deg)) scale(1.12); }
+  50% { transform: translate(-50%, -42%) rotate(calc(var(--upright, 0deg) + 6deg)) scale(1.18); }
+}
+
+.you {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ink);
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+
+.sparkles { position: absolute; inset: 0; pointer-events: none; display: none; }
+.happy .sparkles { display: block; }
+.sparkles span {
+  position: absolute;
+  font-size: 1.4rem;
+  color: #ffc44d;
+  animation: twinkle 1.2s ease-in-out infinite;
+}
+.sparkles span:nth-child(1) { left: 12%; top: 8%; }
+.sparkles span:nth-child(2) { left: 82%; top: 12%; animation-delay: .3s; }
+.sparkles span:nth-child(3) { left: 6%;  top: 70%; animation-delay: .6s; }
+.sparkles span:nth-child(4) { left: 88%; top: 72%; animation-delay: .15s; }
+.sparkles span:nth-child(5) { left: 48%; top: -14%; animation-delay: .45s; }
+@keyframes twinkle { 50% { transform: scale(1.6) rotate(20deg); opacity: .4; } }
+
+.distance { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.bearing { margin: 0; font-size: 1.05rem; opacity: .75; }
+.hint {
+  margin: 8px 0 0;
+  min-height: 1.4em;
+  font-size: .95rem;
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.hint:empty { background: none; }
+.happy .hint { background: #fff; font-weight: 700; color: #e0506f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bob, .happy .marker-fuji, .sparkles span { animation: none; }
+}

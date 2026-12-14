@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd9e2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fuji Compass">
+  <title>Fuji Compass</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Reusable cute Fuji. Faces are toggled with the .happy class on an ancestor. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="fuji-body" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8fa7e8"/>
+        <stop offset="1" stop-color="#6c84d4"/>
+      </linearGradient>
+      <symbol id="fuji" viewBox="0 0 120 84">
+        <path d="M4 80 C 20 70, 34 46, 46 22 Q 50 14 56 14 L 64 14 Q 70 14 74 22 C 86 46, 100 70, 116 80 Z"
+              fill="url(#fuji-body)" stroke="#4d5f9e" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M46 22 Q 50 14 56 14 L 64 14 Q 70 14 74 22 L 82 37 Q 77 33 73 38 Q 68 31 63 38 Q 58 31 53 38 Q 48 33 41 37 Z"
+              fill="#ffffff" stroke="#4d5f9e" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- sleepy face -->
+        <g class="face-sleepy" fill="none" stroke="#33406e" stroke-width="2.5" stroke-linecap="round">
+          <path d="M44 55 q 5 4 10 0"/>
+          <path d="M66 55 q 5 4 10 0"/>
+          <path d="M57 64 q 3 2 6 0"/>
+        </g>
+        <!-- happy face -->
+        <g class="face-happy">
+          <path d="M44 57 q 5 -7 10 0 M66 57 q 5 -7 10 0" fill="none" stroke="#33406e" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M54 62 q 6 8 12 0 Z" fill="#c9455f" stroke="#33406e" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <ellipse cx="40" cy="63" rx="5" ry="3" fill="#ff9fb4" opacity=".85"/>
+        <ellipse cx="80" cy="63" rx="5" ry="3" fill="#ff9fb4" opacity=".85"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main>
+    <!-- Start -->
+    <section id="start" class="screen active">
+      <svg class="hero-fuji bob" viewBox="0 0 120 84" role="img" aria-label="A sleepy cartoon Mount Fuji"><use href="#fuji"/></svg>
+      <h1>Fuji Compass</h1>
+      <p class="sub">Which way to Fuji-san?</p>
+      <button id="start-btn" class="big-btn">Find Fuji-san</button>
+      <p class="fine">Uses your location and compass. Nothing leaves your phone.</p>
+    </section>
+
+    <!-- Compass -->
+    <section id="compass" class="screen" aria-live="polite">
+      <div class="dial-wrap">
+        <div class="forward-tick" aria-hidden="true"></div>
+        <div id="dial" class="dial">
+          <span class="dir n">N</span><span class="dir e">E</span>
+          <span class="dir s">S</span><span class="dir w">W</span>
+        </div>
+        <div id="pointer" class="pointer" aria-hidden="true">
+          <div class="arrow"></div>
+          <svg class="marker-fuji" viewBox="0 0 120 84"><use href="#fuji"/></svg>
+        </div>
+        <div class="you" aria-hidden="true"></div>
+        <div id="sparkles" class="sparkles" aria-hidden="true">
+          <span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span>
+        </div>
+      </div>
+      <p id="distance" class="distance">Looking for you…</p>
+      <p id="bearing" class="bearing"></p>
+      <p id="hint" class="hint"></p>
+    </section>
+
+    <!-- Error -->
+    <section id="error" class="screen">
+      <svg class="hero-fuji" viewBox="0 0 120 84" role="img" aria-label="A sleepy cartoon Mount Fuji"><use href="#fuji"/></svg>
+      <h2>Can't find you</h2>
+      <p id="error-msg" class="sub"></p>
+      <button id="retry-btn" class="big-btn">Try again</button>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
