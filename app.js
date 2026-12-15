@@ -2,16 +2,24 @@ import {
   FUJI, angleDiff, approxDeclination, bearingDeg, cardinal,
   createAngleSmoother, distanceKm, formatDistance, headingFromEvent, normalize,
 } from "./fuji-math.js";
+import { judgeVisibility, maxSightKm, needsRefresh, roundPosition, samplePoints } from "./visibility.js";
+import { fetchSky } from "./weather.js";
+import {
+  TEST_POSITION_KEY, TEST_SKIES, TEST_SKY_KEY, parseTestPosition, saveTestParams,
+} from "./test-cities.js";
 
 const FACING_ENTER = 5; // degrees: Fuji wakes up
 const FACING_EXIT = 8;  // degrees: Fuji goes back to sleep (hysteresis, no flicker)
 const NO_COMPASS_AFTER_MS = 2500;
+const SKY_RETRY_MS = 2 * 60 * 1000; // after a failed weather request
+const SKY_STORE = "fuji-sky";
 
 const $ = (id) => document.getElementById(id);
 const els = {
   start: $("start"), compass: $("compass"), error: $("error"),
   dial: $("dial"), pointer: $("pointer"), distance: $("distance"),
   bearing: $("bearing"), hint: $("hint"), errorMsg: $("error-msg"),
+  sky: $("sky"), testBadge: $("test-badge"),
 };
 
 const state = {
@@ -23,9 +31,21 @@ const state = {
   compassTimedOut: false,
   orientationDenied: false,
   geoWatch: null,
+  altM: 0,             // GPS altitude in metres, 0 when the phone doesn't give one
+  sky: loadSky(),      // { key, at, sky } last weather result, or null
+  skyBusy: false,
+  skyFailedAt: 0,
 };
 
 const smooth = createAngleSmoother(0.25);
+
+// Test override (see test-cities.js): a fake position and, optionally, a forced sky.
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+if (store) saveTestParams(location.search, store);
+const test = {
+  position: store ? parseTestPosition(store.getItem(TEST_POSITION_KEY)) : null,
+  sky: store ? TEST_SKIES[store.getItem(TEST_SKY_KEY)] || null : null,
+};
 
 function show(screen) {
   for (const s of [els.start, els.compass, els.error]) s.classList.toggle("active", s === screen);
@@ -77,14 +97,7 @@ function startGeolocation() {
   }
   if (state.geoWatch !== null) navigator.geolocation.clearWatch(state.geoWatch);
   state.geoWatch = navigator.geolocation.watchPosition(
-    (pos) => {
-      const { latitude: lat, longitude: lon } = pos.coords;
-      state.position = { lat, lon };
-      state.bearing = bearingDeg(lat, lon, FUJI.lat, FUJI.lon);
-      state.km = distanceKm(lat, lon, FUJI.lat, FUJI.lon);
-      show(els.compass);
-      scheduleRender();
-    },
+    (pos) => onPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.altitude),
     (err) => {
       const msg = err.code === 1
         ? "Location permission was denied. Allow it in your browser settings, then try again."
@@ -95,9 +108,75 @@ function startGeolocation() {
   );
 }
 
+function onPosition(lat, lon, altM) {
+  state.position = { lat, lon };
+  if (Number.isFinite(altM)) state.altM = altM;
+  state.bearing = bearingDeg(lat, lon, FUJI.lat, FUJI.lon);
+  state.km = distanceKm(lat, lon, FUJI.lat, FUJI.lon);
+  show(els.compass);
+  scheduleRender();
+  refreshSky();
+}
+
 function showError(msg) {
   els.errorMsg.textContent = msg;
   show(els.error);
+}
+
+// ---------- sky check ----------
+
+function loadSky() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SKY_STORE));
+    return v && typeof v.key === "string" && typeof v.at === "number" && v.sky ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function skyKey(pos) {
+  const r = roundPosition(pos.lat, pos.lon);
+  return `${r.lat},${r.lon}`;
+}
+
+/** Re-checks the weather when you've moved to another ~11 km cell or the last check is 20+ min old. */
+async function refreshSky() {
+  if (!state.position || state.skyBusy || test.sky) return;
+  if (state.km > maxSightKm(state.altM)) return; // out of sight range: nothing to ask
+  const key = skyKey(state.position);
+  const now = Date.now();
+  if (!needsRefresh(state.sky, key, now)) return;
+  if (now - state.skyFailedAt < SKY_RETRY_MS) return;
+
+  state.skyBusy = true;
+  const { lat, lon } = state.position;
+  const sky = await fetchSky(samplePoints(lat, lon));
+  state.skyBusy = false;
+  if (!sky) {
+    state.skyFailedAt = Date.now();
+    return;
+  }
+  state.sky = { key, at: Date.now(), sky };
+  try { localStorage.setItem(SKY_STORE, JSON.stringify(state.sky)); } catch {}
+  scheduleRender();
+}
+
+/** The weather result for where you are now, or null if it's for elsewhere or stale. */
+function currentSky() {
+  if (test.sky) return test.sky;
+  if (!state.sky || !state.position) return null;
+  const fresh = !needsRefresh(state.sky, skyKey(state.position), Date.now());
+  return fresh ? state.sky.sky : null;
+}
+
+function renderSky() {
+  const v = judgeVisibility({ km: state.km, altM: state.altM, sky: currentSky() });
+  els.sky.hidden = !v;
+  els.sky.textContent = v ? `${v.icon} ${v.text}` : "";
+  const look = v ? v.look : null;
+  els.compass.classList.toggle("cloudy", look === "cloud");
+  els.compass.classList.toggle("sunny", look === "sun");
+  els.compass.classList.toggle("shades", look === "shades");
 }
 
 // ---------- render ----------
@@ -120,6 +199,7 @@ function render() {
 
   els.distance.textContent = `${formatDistance(state.km)} to Fuji-san`;
   els.bearing.textContent = `${cardinal(state.bearing)} ${Math.round(state.bearing)}°`;
+  renderSky();
 
   if (!state.hasCompass) {
     setFacing(false);
@@ -156,8 +236,20 @@ async function start() {
   // and still deliver events, and a granted iOS prompt can resolve late.
   state.orientationDenied = !(await askOrientationPermission());
   startOrientation();
-  startGeolocation();
+  if (test.position) {
+    const { lat, lon, altM, name } = test.position;
+    els.testBadge.textContent = `Test: ${name}${store.getItem(TEST_SKY_KEY) ? `, ${store.getItem(TEST_SKY_KEY)} sky` : ""}`;
+    els.testBadge.hidden = false;
+    onPosition(lat, lon, altM);
+  } else {
+    startGeolocation();
+  }
   setTimeout(() => { state.compassTimedOut = true; scheduleRender(); }, NO_COMPASS_AFTER_MS);
+  // GPS only reports when you move, so also re-check the sky on a timer and when the app comes back.
+  setInterval(() => { refreshSky(); scheduleRender(); }, 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { refreshSky(); scheduleRender(); }
+  });
 }
 
 $("start-btn").addEventListener("click", start);

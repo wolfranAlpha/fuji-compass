@@ -120,17 +120,54 @@ h2 { font-size: 1.5rem; }
   border-radius: 8px;
   background: linear-gradient(0deg, rgba(240,122,150,.2), #f07a96);
 }
-.marker-fuji {
+.marker {
   position: absolute;
   left: 50%;
   top: 0;
   width: 30%;
-  height: auto;
   /* JS counter-rotates this so Fuji stays upright */
   transform: translate(-50%, -38%) rotate(var(--upright, 0deg));
+}
+.marker-fuji {
+  display: block;
+  width: 100%;
+  height: auto;
   filter: drop-shadow(0 4px 4px rgba(51,64,110,.25));
 }
-.happy .marker-fuji { animation: wiggle .6s ease-in-out infinite; }
+/* Cloud hat on Fuji's peak when the sky check says cloudy */
+.cloud-hat {
+  position: absolute;
+  left: 50%;
+  top: -4%;
+  width: 38%;
+  height: auto;
+  transform: translateX(-50%);
+  display: none;
+  animation: drift 4s ease-in-out infinite;
+}
+.cloudy .cloud-hat { display: block; }
+
+/* Sun behind Fuji when he's probably visible; sunglasses when it's too dark */
+.marker .sun, .marker .shades {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: none;
+}
+.marker .sun { z-index: -1; }
+.marker { isolation: isolate; }
+.sunny .marker .sun { display: block; }
+.shades .marker .shades { display: block; }
+.sun-rays {
+  transform-box: view-box;
+  transform-origin: 88px 24px;
+  animation: spin 12s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes drift { 50% { transform: translateX(-42%); } }
+.happy .marker { animation: wiggle .6s ease-in-out infinite; }
 @keyframes wiggle {
   0%, 100% { transform: translate(-50%, -38%) rotate(var(--upright, 0deg)) scale(1.12); }
   50% { transform: translate(-50%, -42%) rotate(calc(var(--upright, 0deg) + 6deg)) scale(1.18); }
@@ -177,6 +214,26 @@ h2 { font-size: 1.5rem; }
 .hint:empty { background: none; }
 .happy .hint { background: #fff; font-weight: 700; color: #e0506f; }
 
+.sky {
+  margin: 4px 0 0;
+  font-size: .9rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+}
+.sky[hidden] { display: none; }
+
+.test-badge {
+  margin: 4px 0 0;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+  background: #e0506f;
+}
+.test-badge[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .bob, .happy .marker-fuji, .sparkles span { animation: none; }
+  .bob, .happy .marker, .sparkles span, .cloud-hat, .sun-rays { animation: none; }
 }

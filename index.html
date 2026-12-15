@@ -49,7 +49,7 @@
       <h1>Fuji Compass</h1>
       <p class="sub">Which way to Fuji-san?</p>
       <button id="start-btn" class="big-btn">Find Fuji-san</button>
-      <p class="fine">Uses your location and compass. Nothing leaves your phone.</p>
+      <p class="fine">Uses your location and compass. Only a rough position (about 11 km) is sent, to check the weather.</p>
     </section>
 
     <!-- Compass -->
@@ -62,7 +62,29 @@
         </div>
         <div id="pointer" class="pointer" aria-hidden="true">
           <div class="arrow"></div>
-          <svg class="marker-fuji" viewBox="0 0 120 84"><use href="#fuji"/></svg>
+          <div class="marker">
+            <!-- Sun peeking out behind Fuji when he's probably visible -->
+            <svg class="sun" viewBox="0 0 120 84">
+              <g class="sun-rays" stroke="#f2a93b" stroke-width="3" stroke-linecap="round">
+                <path d="M107.0 24.0 L113.0 24.0 M101.4 37.4 L105.7 41.7 M88.0 43.0 L88.0 49.0 M74.6 37.4 L70.3 41.7 M69.0 24.0 L63.0 24.0 M74.6 10.6 L70.3 6.3 M88.0 5.0 L88.0 -1.0 M101.4 10.6 L105.7 6.3"/>
+              </g>
+              <circle cx="88" cy="24" r="15" fill="#ffd25e" stroke="#e8973a" stroke-width="2.5"/>
+            </svg>
+            <svg class="marker-fuji" viewBox="0 0 120 84"><use href="#fuji"/></svg>
+            <!-- Sunglasses when it's too dark to see him -->
+            <svg class="shades" viewBox="0 0 120 84">
+              <g stroke="#1e2440" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M39 51 h19 v4 q0 7 -9.5 7 q-9.5 0 -9.5 -7 Z" fill="#232a4a"/>
+                <path d="M62 51 h19 v4 q0 7 -9.5 7 q-9.5 0 -9.5 -7 Z" fill="#232a4a"/>
+                <path d="M58 53 q2 -2 4 0 M39 52 l-6 -2 M81 52 l6 -2" fill="none"/>
+              </g>
+              <path d="M43 54 l4 -2 M66 54 l4 -2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+            </svg>
+            <svg class="cloud-hat" viewBox="0 0 60 30">
+              <path d="M12 26 Q 2 26 4 18 Q 6 11 14 13 Q 16 4 27 5 Q 36 2 40 11 Q 50 8 54 16 Q 60 26 48 26 Z"
+                    fill="#fff" stroke="#4d5f9e" stroke-width="3.3" stroke-linejoin="round"/>
+            </svg>
+          </div>
         </div>
         <div class="you" aria-hidden="true"></div>
         <div id="sparkles" class="sparkles" aria-hidden="true">
@@ -72,6 +94,8 @@
       <p id="distance" class="distance">Looking for you…</p>
       <p id="bearing" class="bearing"></p>
       <p id="hint" class="hint"></p>
+      <p id="sky" class="sky" hidden></p>
+      <p id="test-badge" class="test-badge" hidden></p>
     </section>
 
     <!-- Error -->
