@@ -49,7 +49,7 @@
       <h1>Fuji Compass</h1>
       <p class="sub">Which way to Fuji-san?</p>
       <button id="start-btn" class="big-btn">Find Fuji-san</button>
-      <p class="fine">Uses your location and compass. Nothing leaves your phone.</p>
+      <p class="fine">Uses your location and compass. Only a rough position (about 11 km) is sent, to check the weather.</p>
     </section>
 
     <!-- Compass -->
@@ -62,7 +62,13 @@
         </div>
         <div id="pointer" class="pointer" aria-hidden="true">
           <div class="arrow"></div>
-          <svg class="marker-fuji" viewBox="0 0 120 84"><use href="#fuji"/></svg>
+          <div class="marker">
+            <svg class="marker-fuji" viewBox="0 0 120 84"><use href="#fuji"/></svg>
+            <svg class="cloud-hat" viewBox="0 0 60 30">
+              <path d="M12 26 Q 2 26 4 18 Q 6 11 14 13 Q 16 4 27 5 Q 36 2 40 11 Q 50 8 54 16 Q 60 26 48 26 Z"
+                    fill="#fff" stroke="#4d5f9e" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
         </div>
         <div class="you" aria-hidden="true"></div>
         <div id="sparkles" class="sparkles" aria-hidden="true">
@@ -72,6 +78,7 @@
       <p id="distance" class="distance">Looking for you…</p>
       <p id="bearing" class="bearing"></p>
       <p id="hint" class="hint"></p>
+      <p id="sky" class="sky" hidden></p>
     </section>
 
     <!-- Error -->

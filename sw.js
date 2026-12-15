@@ -1,6 +1,6 @@
 // Offline cache: the app works without signal once opened once (GPS needs no internet).
-const CACHE = "fuji-compass-v1";
-const FILES = ["./", "index.html", "style.css", "app.js", "fuji-math.js",
+const CACHE = "fuji-compass-v2";
+const FILES = ["./", "index.html", "style.css", "app.js", "fuji-math.js", "visibility.js", "weather.js",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-180.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -17,6 +17,8 @@ self.addEventListener("activate", (e) => {
 // Network first, cache as fallback, so updates show up when online.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Only cache the app's own files; weather replies go straight to the network.
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
