@@ -45,17 +45,32 @@ Plain HTML, CSS and JS. No build step, no dependencies.
 | `fuji-math.js` | Pure math: distance, bearing, declination, smoothing |
 | `visibility.js` | Pure logic for the sky check: sight range, rounding, refresh rule, verdict |
 | `weather.js` | Open-Meteo request and reply parsing |
+| `test-cities.js` | Test override: ten cities and forced skies, read from localStorage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline and home-screen install |
-| `test/` | Unit tests for the math and the sky check |
+| `test/` | Unit tests, and `cities.e2e.cjs`, a browser check from the ten test cities |
 
 ## Development
 
 ```sh
-npm test                  # unit tests (Node 18+)
-python3 -m http.server    # then open http://localhost:8000
+npm test                    # unit tests (Node 18+)
+python3 -m http.server      # then open http://localhost:8000
+node test/cities.e2e.cjs    # browser check from the 10 test cities (needs Playwright and the server above)
 ```
 
 Phone sensors need HTTPS, so test on a real phone through GitHub Pages (or any HTTPS tunnel). Hosted on GitHub Pages from `main`, root folder.
+
+### Pretend to be somewhere else
+
+The app reads a test position from `localStorage`, so you can try any city without travelling. A red "Test" badge shows while it's on, and GPS isn't used.
+
+| How | What |
+|---|---|
+| `?test=London` | Use a test city (any case) or `lat,lon` / `lat,lon,altM`. Saved, so it stays on. |
+| `?test=Tokyo&sky=cloudy` | Also force the sky: `clear`, `maybe`, `cloudy`, `capped`, `hazy` or `dark`. Without `sky`, real weather is used. |
+| `?test=off` | Back to GPS and real weather. |
+| Console | `localStorage.setItem("fuji-test-position", "Sydney")`, `localStorage.setItem("fuji-test-sky", "dark")` |
+
+Test cities: Kawaguchiko (16 km, at Fuji's foot), Tokyo (101 km), Osaka (303 km, just past sight range), Seoul (compass correction region), Sydney (southern hemisphere), Honolulu (across the date line), New York (over the pole), London, Cape Town, Buenos Aires (near Fuji's antipode).
 
 ## v2 ideas
 

@@ -138,8 +138,8 @@ h2 { font-size: 1.5rem; }
 .cloud-hat {
   position: absolute;
   left: 50%;
-  top: -12%;
-  width: 62%;
+  top: -4%;
+  width: 38%;
   height: auto;
   transform: translateX(-50%);
   display: none;
@@ -202,6 +202,17 @@ h2 { font-size: 1.5rem; }
   background: var(--card);
 }
 .sky[hidden] { display: none; }
+
+.test-badge {
+  margin: 4px 0 0;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+  background: #e0506f;
+}
+.test-badge[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .bob, .happy .marker, .sparkles span, .cloud-hat { animation: none; }

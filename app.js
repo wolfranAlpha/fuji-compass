@@ -4,6 +4,9 @@ import {
 } from "./fuji-math.js";
 import { judgeVisibility, maxSightKm, needsRefresh, roundPosition, samplePoints } from "./visibility.js";
 import { fetchSky } from "./weather.js";
+import {
+  TEST_POSITION_KEY, TEST_SKIES, TEST_SKY_KEY, parseTestPosition, saveTestParams,
+} from "./test-cities.js";
 
 const FACING_ENTER = 5; // degrees: Fuji wakes up
 const FACING_EXIT = 8;  // degrees: Fuji goes back to sleep (hysteresis, no flicker)
@@ -16,7 +19,7 @@ const els = {
   start: $("start"), compass: $("compass"), error: $("error"),
   dial: $("dial"), pointer: $("pointer"), distance: $("distance"),
   bearing: $("bearing"), hint: $("hint"), errorMsg: $("error-msg"),
-  sky: $("sky"),
+  sky: $("sky"), testBadge: $("test-badge"),
 };
 
 const state = {
@@ -35,6 +38,14 @@ const state = {
 };
 
 const smooth = createAngleSmoother(0.25);
+
+// Test override (see test-cities.js): a fake position and, optionally, a forced sky.
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+if (store) saveTestParams(location.search, store);
+const test = {
+  position: store ? parseTestPosition(store.getItem(TEST_POSITION_KEY)) : null,
+  sky: store ? TEST_SKIES[store.getItem(TEST_SKY_KEY)] || null : null,
+};
 
 function show(screen) {
   for (const s of [els.start, els.compass, els.error]) s.classList.toggle("active", s === screen);
@@ -86,16 +97,7 @@ function startGeolocation() {
   }
   if (state.geoWatch !== null) navigator.geolocation.clearWatch(state.geoWatch);
   state.geoWatch = navigator.geolocation.watchPosition(
-    (pos) => {
-      const { latitude: lat, longitude: lon } = pos.coords;
-      state.position = { lat, lon };
-      if (Number.isFinite(pos.coords.altitude)) state.altM = pos.coords.altitude;
-      state.bearing = bearingDeg(lat, lon, FUJI.lat, FUJI.lon);
-      state.km = distanceKm(lat, lon, FUJI.lat, FUJI.lon);
-      show(els.compass);
-      scheduleRender();
-      refreshSky();
-    },
+    (pos) => onPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.altitude),
     (err) => {
       const msg = err.code === 1
         ? "Location permission was denied. Allow it in your browser settings, then try again."
@@ -104,6 +106,16 @@ function startGeolocation() {
     },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
   );
+}
+
+function onPosition(lat, lon, altM) {
+  state.position = { lat, lon };
+  if (Number.isFinite(altM)) state.altM = altM;
+  state.bearing = bearingDeg(lat, lon, FUJI.lat, FUJI.lon);
+  state.km = distanceKm(lat, lon, FUJI.lat, FUJI.lon);
+  show(els.compass);
+  scheduleRender();
+  refreshSky();
 }
 
 function showError(msg) {
@@ -129,7 +141,7 @@ function skyKey(pos) {
 
 /** Re-checks the weather when you've moved to another ~11 km cell or the last check is 20+ min old. */
 async function refreshSky() {
-  if (!state.position || state.skyBusy) return;
+  if (!state.position || state.skyBusy || test.sky) return;
   if (state.km > maxSightKm(state.altM)) return; // out of sight range: nothing to ask
   const key = skyKey(state.position);
   const now = Date.now();
@@ -151,6 +163,7 @@ async function refreshSky() {
 
 /** The weather result for where you are now, or null if it's for elsewhere or stale. */
 function currentSky() {
+  if (test.sky) return test.sky;
   if (!state.sky || !state.position) return null;
   const fresh = !needsRefresh(state.sky, skyKey(state.position), Date.now());
   return fresh ? state.sky.sky : null;
@@ -220,7 +233,14 @@ async function start() {
   // and still deliver events, and a granted iOS prompt can resolve late.
   state.orientationDenied = !(await askOrientationPermission());
   startOrientation();
-  startGeolocation();
+  if (test.position) {
+    const { lat, lon, altM, name } = test.position;
+    els.testBadge.textContent = `Test: ${name}${store.getItem(TEST_SKY_KEY) ? `, ${store.getItem(TEST_SKY_KEY)} sky` : ""}`;
+    els.testBadge.hidden = false;
+    onPosition(lat, lon, altM);
+  } else {
+    startGeolocation();
+  }
   setTimeout(() => { state.compassTimedOut = true; scheduleRender(); }, NO_COMPASS_AFTER_MS);
   // GPS only reports when you move, so also re-check the sky on a timer and when the app comes back.
   setInterval(() => { refreshSky(); scheduleRender(); }, 60 * 1000);
