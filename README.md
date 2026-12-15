@@ -9,7 +9,7 @@ A small, cute web app that points you toward Mount Fuji using your phone's GPS a
 1. Open the link on your phone and tap **Find Fuji-san**.
 2. Allow location, and on iPhone also allow motion and orientation.
 3. Hold the phone flat and turn until little Fuji reaches the notch at the top. He wakes up, smiles and the phone buzzes.
-4. Under the compass, a chip says whether Fuji is probably visible right now. When it's cloudy, little Fuji wears a cloud hat.
+4. Under the compass, a chip says whether Fuji is probably visible right now. Little Fuji dresses for it: a sun rises behind him when he should be clearly visible, he wears a cloud hat when it's cloudy, and sunglasses when it's too dark.
 
 Add it to your home screen (Share > Add to Home Screen) to open it like an app. After the first visit it also works offline; GPS needs no internet.
 

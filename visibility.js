@@ -37,20 +37,21 @@ export function needsRefresh(last, key, now) {
   return now - last.at >= REFRESH_MS;
 }
 
+// look: what little Fuji wears on the dial. "cloud" hat, "sun" behind him, "shades" in the dark, or none.
 const LEVELS = {
-  far:     { icon: "🔭", text: "Too far to see from here", cloudy: false },
-  dark:    { icon: "🌙", text: "Too dark to see Fuji now", cloudy: false },
-  capped:  { icon: "☁️", text: "Fuji has its head in the clouds", cloudy: true },
-  hazy:    { icon: "🌫️", text: "Too hazy to see Fuji", cloudy: false },
-  cloudy:  { icon: "☁️", text: "Fuji is hiding in clouds", cloudy: true },
-  maybe:   { icon: "⛅", text: "Maybe visible, some clouds", cloudy: false },
-  likely:  { icon: "☀️", text: "Fuji is probably visible!", cloudy: false },
+  far:     { icon: "🔭", text: "Too far to see from here", look: null },
+  dark:    { icon: "🌙", text: "Too dark to see Fuji now", look: "shades" },
+  capped:  { icon: "☁️", text: "Fuji has its head in the clouds", look: "cloud" },
+  hazy:    { icon: "🌫️", text: "Too hazy to see Fuji", look: null },
+  cloudy:  { icon: "☁️", text: "Fuji is hiding in clouds", look: "cloud" },
+  maybe:   { icon: "⛅", text: "Maybe visible, some clouds", look: null },
+  likely:  { icon: "☀️", text: "Fuji is probably visible!", look: "sun" },
 };
 
 /**
  * Verdict from distance and the weather at [you, midpoint, summit].
  * sky: null (not checked) or { isDay, visibilityM, clouds: [{low, mid}, {low, mid}, {mid}], summitVisibilityM }
- * Returns { level, icon, text, cloudy } or null when there's nothing to say yet.
+ * Returns { level, icon, text, look } or null when there's nothing to say yet.
  */
 export function judgeVisibility({ km, altM = 0, sky }) {
   const out = (level) => ({ level, ...LEVELS[level] });

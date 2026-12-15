@@ -44,7 +44,8 @@ const runs = [
     await p.goto(base); await p.click('#start-btn'); await p.waitForTimeout(800);
     const t = async (id) => (await p.textContent(id)).trim();
     const dist = await t('#distance'), brg = await t('#bearing'), sky = await t('#sky'), badge = await t('#test-badge');
-    const cloudy = await p.evaluate(() => document.getElementById('compass').classList.contains('cloudy'));
+    const look = await p.evaluate(() => ['cloudy', 'sunny', 'shades']
+      .filter((c) => document.getElementById('compass').classList.contains(c)).join('+') || '-');
     const name = r.city + (r.sky ? `+${r.sky}` : '');
     await p.screenshot({ path: `${S}/cities/${name.replace(/[^\w+]/g, '_')}.png` });
     let check = '';
@@ -58,8 +59,10 @@ const runs = [
       if (!ok) bad++;
       check = `${ok ? 'OK ' : 'BAD'} vs ellipsoid: ${e.km.toFixed(0)} km ${e.bearing.toFixed(1)}° (off ${dKm.toFixed(2)}%, ${dDeg.toFixed(1)}°)`;
     }
+    const wantLook = { clear: 'sunny', cloudy: 'cloudy', capped: 'cloudy', dark: 'shades' }[r.sky] || (r.sky ? '-' : null);
+    if (wantLook && look !== wantLook) { bad++; check += ` BAD look, want ${wantLook}`; }
     if (errs.length) { bad++; check += ' ERRORS: ' + errs.join('; '); }
-    console.log(`${name.padEnd(20)} | ${dist.padEnd(24)} | ${brg.padEnd(9)} | ${sky.padEnd(34)} | hat:${cloudy ? 'Y' : '-'} | weather req:${weather} | ${badge} | ${check}`);
+    console.log(`${name.padEnd(20)} | ${dist.padEnd(24)} | ${brg.padEnd(9)} | ${sky.padEnd(34)} | look:${look.padEnd(6)} | weather req:${weather} | ${badge} | ${check}`);
     await ctx.close();
   }
   await b.close();

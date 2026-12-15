@@ -173,7 +173,10 @@ function renderSky() {
   const v = judgeVisibility({ km: state.km, altM: state.altM, sky: currentSky() });
   els.sky.hidden = !v;
   els.sky.textContent = v ? `${v.icon} ${v.text}` : "";
-  els.compass.classList.toggle("cloudy", Boolean(v && v.cloudy));
+  const look = v ? v.look : null;
+  els.compass.classList.toggle("cloudy", look === "cloud");
+  els.compass.classList.toggle("sunny", look === "sun");
+  els.compass.classList.toggle("shades", look === "shades");
 }
 
 // ---------- render ----------

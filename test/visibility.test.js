@@ -58,8 +58,14 @@ test("verdicts", () => {
   assert.equal(level(withCloud(1, { low: 50 })), "maybe");
   assert.equal(level(withCloud(0, { mid: 90 })), "cloudy");
   assert.equal(level(withCloud(2, { mid: 80 })), "cloudy");
-  assert.equal(judgeVisibility({ km, sky: withCloud(0, { mid: 90 }) }).cloudy, true);
-  assert.equal(judgeVisibility({ km, sky: clearSky() }).cloudy, false);
+  const look = (sky) => judgeVisibility({ km, sky }).look;
+  assert.equal(look(withCloud(0, { mid: 90 })), "cloud");
+  assert.equal(look({ ...clearSky(), summitVisibilityM: 100 }), "cloud");
+  assert.equal(look(clearSky()), "sun");
+  assert.equal(look({ ...clearSky(), isDay: false }), "shades");
+  assert.equal(look(withCloud(1, { low: 50 })), null);
+  assert.equal(look({ ...clearSky(), visibilityM: 8000 }), null);
+  assert.equal(judgeVisibility({ km: 1070, sky: null }).look, null);
 });
 
 test("weather URL asks for three points at once", () => {
