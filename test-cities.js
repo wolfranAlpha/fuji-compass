@@ -11,7 +11,7 @@ export const TEST_CITIES = [
   { name: "Kawaguchiko", lat: 35.4986, lon: 138.7689, altM: 830 }, // at Fuji's foot, ~16 km
   { name: "Tokyo",       lat: 35.6812, lon: 139.7671, altM: 40 },  // ~100 km, classic view
   { name: "Osaka",       lat: 34.6937, lon: 135.5023, altM: 10 },  // ~300 km, just past sight range
-  { name: "Seoul",       lat: 37.5665, lon: 126.9780, altM: 40 },  // ~1,150 km, compass correction region
+  { name: "Seoul",       lat: 37.5665, lon: 126.9780, altM: 40 },  // ~1,080 km, about 9° W declination
   { name: "Sydney",      lat: -33.8688, lon: 151.2093, altM: 20 }, // southern hemisphere
   { name: "Honolulu",    lat: 21.3069, lon: -157.8583, altM: 10 }, // across the date line
   { name: "New York",    lat: 40.7128, lon: -74.0060, altM: 10 },  // over the pole, heading nearly north

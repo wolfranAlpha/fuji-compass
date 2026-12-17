@@ -18,7 +18,7 @@ Add it to your home screen (Share > Add to Home Screen) to open it like an app. 
 - **Target:** Fuji summit, 35.3606 N, 138.7274 E.
 - **Distance and direction:** haversine distance and initial great-circle bearing from your GPS position (`fuji-math.js`).
 - **Heading:** iPhone `webkitCompassHeading` (after `DeviceOrientationEvent.requestPermission()` from the button tap); Android `deviceorientationabsolute`, heading = 360 - alpha. Both corrected for screen rotation and smoothed by averaging unit vectors, so the 359/0 crossover doesn't spin the dial.
-- **Magnetic north:** phone compasses read magnetic north. A rough correction is applied in Japan and Korea (about 7 to 9 degrees west, by latitude). Elsewhere no correction is applied.
+- **Magnetic north:** phone compasses read magnetic north, so the app adds the local magnetic declination from the [World Magnetic Model](https://www.ncei.noaa.gov/products/world-magnetic-model) (WMM2025, valid 2025 to 2030) to get true north, anywhere on Earth (`magnetic.js`). The coefficients are built in, so it works offline. It's recomputed when you move about 11 km or the day changes, and shown under the distance ("compass corrected 7.9° W"). Near the magnetic poles, where a compass is unreliable, it says so; in the blackout zone right next to them (horizontal field under 2,000 nT) the dial goes north-up like a phone with no compass.
 - **Facing Fuji:** within 5 degrees (and back to sleep past 8, so it doesn't flicker).
 - **No compass** (desktop, or permission denied): the dial shows north up and the bearing in degrees.
 
@@ -42,12 +42,14 @@ Plain HTML, CSS and JS. No build step, no dependencies.
 | `index.html` | Screens and the Fuji SVG |
 | `style.css` | Look and animations |
 | `app.js` | Sensors, state and rendering |
-| `fuji-math.js` | Pure math: distance, bearing, declination, smoothing |
+| `fuji-math.js` | Pure math: distance, bearing, smoothing |
+| `magnetic.js` | World Magnetic Model: declination and field anywhere, any date |
+| `wmm2025.js` | WMM2025 coefficients, generated from NOAA's `WMM.COF` by `tools/cof-to-js.mjs` |
 | `visibility.js` | Pure logic for the sky check: sight range, rounding, refresh rule, verdict |
 | `weather.js` | Open-Meteo request and reply parsing |
 | `test-cities.js` | Test override: ten cities and forced skies, read from localStorage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline and home-screen install |
-| `test/` | Unit tests, and `cities.e2e.cjs`, a browser check from the ten test cities |
+| `test/` | Unit tests (the magnetic model against NOAA's official test values in `test/fixtures/`), and `cities.e2e.cjs`, a browser check from the ten test cities |
 
 ## Development
 
@@ -56,6 +58,8 @@ npm test                    # unit tests (Node 18+)
 python3 -m http.server      # then open http://localhost:8000
 node test/cities.e2e.cjs    # browser check from the 10 test cities (needs Playwright and the server above)
 ```
+
+The magnetic model expires at the end of 2029. When NOAA publishes WMM2030, download its `WMM.COF`, run `node tools/cof-to-js.mjs WMM.COF > wmm2030.js`, point `magnetic.js` at it, replace the test values in `test/fixtures/`, and bump the cache name in `sw.js`. Until then the app keeps working and says "magnetic model out of date" next to the correction.
 
 Phone sensors need HTTPS, so test on a real phone through GitHub Pages (or any HTTPS tunnel). Hosted on GitHub Pages from `main`, root folder.
 
@@ -70,7 +74,7 @@ The app reads a test position from `localStorage`, so you can try any city witho
 | `?test=off` | Back to GPS and real weather. |
 | Console | `localStorage.setItem("fuji-test-position", "Sydney")`, `localStorage.setItem("fuji-test-sky", "dark")` |
 
-Test cities: Kawaguchiko (16 km, at Fuji's foot), Tokyo (101 km), Osaka (303 km, just past sight range), Seoul (compass correction region), Sydney (southern hemisphere), Honolulu (across the date line), New York (over the pole), London, Cape Town, Buenos Aires (near Fuji's antipode).
+Test cities: Kawaguchiko (16 km, at Fuji's foot), Tokyo (101 km), Osaka (303 km, just past sight range), Seoul (about 9° W declination), Sydney (southern hemisphere), Honolulu (across the date line), New York (over the pole), London, Cape Town, Buenos Aires (near Fuji's antipode).
 
 ## v2 ideas
 
@@ -78,6 +82,5 @@ Left out of v1 on purpose:
 
 - **Best time today:** use the hourly forecast to say when Fuji is most likely to show.
 - **Hills in the way:** check the line of sight against elevation data.
-- **Full magnetic model:** replace the rough Japan/Korea correction with the World Magnetic Model, so the compass is accurate anywhere.
 - **Other mountains and landmarks:** pick a target (Tokyo Skytree, a hotel, home).
 - **Camera view:** a "point the camera" mode that overlays Fuji's direction on the live view.
