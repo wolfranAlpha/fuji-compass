@@ -37,18 +37,6 @@ export function bearingDeg(lat1, lon1, lat2, lon2) {
   return normalize(toDeg(Math.atan2(y, x)));
 }
 
-/**
- * Rough magnetic declination (degrees, east positive) for Japan and Korea.
- * Phone compasses point to magnetic north; true = magnetic + declination.
- * Linear fit by latitude: Naha ~-5, Tokyo ~-7.6, Seoul ~-8.9, Sapporo ~-9.5.
- * Outside the region we return 0 (error there is the price of no full model).
- */
-export function approxDeclination(lat, lon) {
-  if (lat < 20 || lat > 50 || lon < 120 || lon > 155) return 0;
-  const d = -7.6 - 0.3 * (lat - 35);
-  return Math.max(-10.5, Math.min(-4, d));
-}
-
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 

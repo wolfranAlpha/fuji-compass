@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  FUJI, angleDiff, approxDeclination, bearingDeg, cardinal,
+  FUJI, angleDiff, bearingDeg, cardinal,
   createAngleSmoother, distanceKm, formatDistance, headingFromEvent, normalize,
 } from "../fuji-math.js";
 
@@ -42,12 +42,6 @@ test("formatDistance", () => {
   assert.equal(formatDistance(0.25), "250 m");
   assert.equal(formatDistance(8.43), "8.4 km");
   assert.equal(formatDistance(1152.4), "1,152 km");
-});
-
-test("declination: Japan/Korea west, elsewhere 0", () => {
-  near(approxDeclination(35.68, 139.77), -7.8, 0.6, "Tokyo");
-  near(approxDeclination(37.57, 126.98), -8.4, 0.8, "Seoul");
-  assert.equal(approxDeclination(32.08, 34.78), 0); // Tel Aviv: outside the region
 });
 
 test("smoother does not swing through 180 at the 359/0 seam", () => {

@@ -1,6 +1,6 @@
 // Offline cache: the app works without signal once opened once (GPS needs no internet).
-const CACHE = "fuji-compass-v3";
-const FILES = ["./", "index.html", "style.css", "app.js", "fuji-math.js", "visibility.js", "weather.js", "test-cities.js",
+const CACHE = "fuji-compass-v4";
+const FILES = ["./", "index.html", "style.css", "app.js", "fuji-math.js", "magnetic.js", "wmm2025.js", "visibility.js", "weather.js", "test-cities.js",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-180.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

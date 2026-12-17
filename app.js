@@ -1,7 +1,8 @@
 import {
-  FUJI, angleDiff, approxDeclination, bearingDeg, cardinal,
+  FUJI, angleDiff, bearingDeg, cardinal,
   createAngleSmoother, distanceKm, formatDistance, headingFromEvent, normalize,
 } from "./fuji-math.js";
+import { formatDeclination, magneticField } from "./magnetic.js";
 import { judgeVisibility, maxSightKm, needsRefresh, roundPosition, samplePoints } from "./visibility.js";
 import { fetchSky } from "./weather.js";
 import {
@@ -32,6 +33,7 @@ const state = {
   orientationDenied: false,
   geoWatch: null,
   altM: 0,             // GPS altitude in metres, 0 when the phone doesn't give one
+  magnetic: null,      // { key, D, zone, stale } World Magnetic Model result for here and today
   sky: loadSky(),      // { key, at, sky } last weather result, or null
   skyBusy: false,
   skyFailedAt: 0,
@@ -76,7 +78,7 @@ function onOrientation(e) {
   const magnetic = headingFromEvent(e, screenAngle());
   if (magnetic === null) return;
   state.hasCompass = true;
-  const decl = state.position ? approxDeclination(state.position.lat, state.position.lon) : 0;
+  const decl = state.magnetic ? state.magnetic.D : 0;
   state.heading = smooth(normalize(magnetic + decl));
   scheduleRender();
 }
@@ -113,9 +115,28 @@ function onPosition(lat, lon, altM) {
   if (Number.isFinite(altM)) state.altM = altM;
   state.bearing = bearingDeg(lat, lon, FUJI.lat, FUJI.lon);
   state.km = distanceKm(lat, lon, FUJI.lat, FUJI.lon);
+  updateMagnetic();
   show(els.compass);
   scheduleRender();
   refreshSky();
+}
+
+/**
+ * Declination from the World Magnetic Model, recomputed when you move to another ~11 km
+ * cell or the day changes (it drifts a few hundredths of a degree a year), not per sensor event.
+ */
+function updateMagnetic() {
+  const now = new Date();
+  const key = `${skyKey(state.position)},${now.toISOString().slice(0, 10)}`;
+  if (state.magnetic && state.magnetic.key === key) return;
+  const { lat, lon } = state.position;
+  const f = magneticField(lat, lon, state.altM / 1000, now);
+  state.magnetic = { key, D: f.D, zone: f.zone, stale: f.stale };
+}
+
+/** Compass usable here? Not in the WMM blackout zone around the magnetic poles. */
+function compassUsable() {
+  return state.hasCompass && !(state.magnetic && state.magnetic.zone === "blackout");
 }
 
 function showError(msg) {
@@ -190,7 +211,8 @@ function render() {
   frame = 0;
   if (state.bearing === null) return;
 
-  const heading = state.hasCompass ? state.heading : 0; // no compass: north up
+  const usable = compassUsable();
+  const heading = usable ? state.heading : 0; // no compass: north up
   const rel = normalize(state.bearing - heading);
 
   els.dial.style.transform = `rotate(${-heading}deg)`;
@@ -198,13 +220,14 @@ function render() {
   els.pointer.style.setProperty("--upright", `${-rel}deg`);
 
   els.distance.textContent = `${formatDistance(state.km)} to Fuji-san`;
-  els.bearing.textContent = `${cardinal(state.bearing)} ${Math.round(state.bearing)}°`;
+  els.bearing.textContent = `${cardinal(state.bearing)} ${Math.round(state.bearing)}°${magneticNote()}`;
   renderSky();
 
-  if (!state.hasCompass) {
+  if (!usable) {
     setFacing(false);
     const fromNorth = `Fuji is ${Math.round(state.bearing)}° from north.`;
-    if (!state.compassTimedOut) els.hint.textContent = "Hold your phone flat…";
+    if (state.hasCompass) els.hint.textContent = `Too close to the magnetic pole for a compass. ${fromNorth}`;
+    else if (!state.compassTimedOut) els.hint.textContent = "Hold your phone flat…";
     else if (state.orientationDenied) els.hint.textContent = `Compass access was denied. ${fromNorth}`;
     else els.hint.textContent = `No compass here. ${fromNorth}`;
     return;
@@ -220,6 +243,16 @@ function render() {
     const side = angleDiff(state.bearing, heading) > 0 ? "right" : "left";
     els.hint.textContent = `Turn ${side} ${Math.round(off)}°`;
   }
+}
+
+/** " · compass corrected 7.6° W", with a warning near the magnetic poles or when the model is out of date. */
+function magneticNote() {
+  const m = state.magnetic;
+  if (!m || !state.hasCompass || m.zone === "blackout") return "";
+  let note = ` · compass corrected ${formatDeclination(m.D)}`;
+  if (m.zone === "caution") note += " (shaky near the magnetic pole)";
+  else if (m.stale) note += " (magnetic model out of date)";
+  return note;
 }
 
 function setFacing(facing) {
